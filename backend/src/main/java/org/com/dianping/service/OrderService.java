@@ -87,6 +87,11 @@ public class OrderService {
         Order saved = orderRepository.saveAndFlush(order);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() {
+                try {
+                    redis.delete("package:detail:" + packageId);
+                } catch (RuntimeException ex) {
+                    log.warn("package cache invalidation failed for id={}", packageId, ex);
+                }
                 try { redis.opsForValue().set(idempotencyRedisKey, saved.getId().toString(), Duration.ofHours(24)); }
                 catch (RuntimeException ex) { log.warn("order idempotency result cache failed key={}", idempotencyRedisKey); }
             }
