@@ -10,7 +10,7 @@ export default defineConfig({
   server: {
     port: 8081,
     proxy: Object.fromEntries(
-      ['/api', '/login', '/logout', '/users', '/captcha', '/images', '/packages']
+      ['/api', '/login', '/logout', '/users', '/captcha', '/images', '/packages', '/actuator/health']
         .map(path => [path, { target: backend, changeOrigin: true }])
     )
   }

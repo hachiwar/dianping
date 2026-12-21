@@ -22,3 +22,15 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Local deployment and generated evidence
+backups/
+evidence/
+
+.deploy.lock
+
+.release.lock
+
+.public-demo.lock
+
+.public-watch.lock

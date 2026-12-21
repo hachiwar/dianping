@@ -36,14 +36,21 @@ Linux 或 macOS：
 | `DB_URL` | `jdbc:mysql://localhost:3306/dianping` | MySQL JDBC 地址 |
 | `DB_USERNAME` | `root` | 数据库用户 |
 | `DB_PASSWORD` | 空 | 数据库密码 |
-| `JPA_DDL_AUTO` | `update` | Hibernate Schema 策略 |
+| `FLYWAY_BASELINE_ON_MIGRATE` | `false` | 已有数据库首次接入 Flyway 时的基线开关 |
 | `REDIS_HOST` | `localhost` | Redis 主机 |
 | `REDIS_PORT` | `6379` | Redis 端口 |
+| `REDIS_PASSWORD` | 空 | Redis 认证密码 |
 | `RABBITMQ_HOST` | `localhost` | RabbitMQ 主机 |
 | `RABBITMQ_PORT` | `5672` | RabbitMQ AMQP 端口 |
 | `RABBITMQ_USERNAME` | `guest` | RabbitMQ 用户 |
 | `RABBITMQ_PASSWORD` | `guest` | RabbitMQ 密码 |
 | `DEMO_DATA_ENABLED` | `false` | 是否写入本地演示商家和套餐 |
+| `SESSION_COOKIE_SECURE` | `false` | HTTPS 部署时启用 Secure Cookie |
+| `CORS_ALLOWED_ORIGINS` | 本地 8080、8081 来源 | 允许携带凭据的来源白名单 |
+| `OPERATIONS_TOKEN` | 空 | 死信运维接口额外校验的令牌 |
+| `APP_REVISION` | `development` | 部署版本标识 |
+
+数据库结构由 Flyway 版本化迁移管理，Hibernate 使用 `validate` 校验。已有数据库接入步骤见根目录部署手册。
 
 ## 模块结构
 
@@ -56,8 +63,8 @@ Linux 或 macOS：
 | `event` | RabbitMQ 发布、消费、重试、死信和 Outbox 补发 |
 | `config` | 安全、会话、消息队列、限流和演示数据配置 |
 | `handler` | 全局异常响应 |
-| `filter` | 请求 ID 与访问链路处理 |
-| `metrics` | 缓存、Outbox 和死信指标 |
+| `security` | 当前用户、Session 身份和登录会话轮换 |
+| `observability` | 缓存、Outbox、死信指标和积压告警日志 |
 
 ## 身份认证
 
@@ -106,9 +113,9 @@ Linux 或 macOS：
 - 下单使用幂等键、Redis 带租约锁和 MySQL 联合唯一索引防止重复订单。
 - 套餐库存使用库存条件和版本号进行单条原子更新，避免超卖。
 - 优惠券核销通过带剩余数量条件的更新完成，金额统一使用 `BigDecimal`。
-- 订单事务同时写入 Outbox 事件；事务提交后向 RabbitMQ 发布。
+- 订单事务同时写入 Outbox 事件，事务提交后向 RabbitMQ 发布。收到 Broker ACK 且消息未被退回后才删除 Outbox，失败时由定时任务重投。
 - 消费者异步生成 16 位券码、处理邀请奖励并写入站内通知。
-- 消息使用唯一键去重，处理失败后进行 3 次有限重试并进入死信队列。
+- 消息使用唯一键去重，消费事务提交后手动 ACK。单次投递最多执行 3 次，仍失败则进入死信队列。死信重放确认目标消息成功路由后才 ACK 原消息。
 
 ## 测试
 
@@ -116,4 +123,4 @@ Linux 或 macOS：
 .\mvnw.cmd test
 ```
 
-测试覆盖金额边界、优惠券原子核销、库存并发扣减、Redis 锁所有权、Session 身份、注册后登录态、消息幂等、Outbox 发布确认、重试和死信路由。当前测试套件包含 19 项测试。
+测试覆盖金额边界、优惠券原子核销、库存并发扣减、Redis 锁所有权、Session 身份、注册后登录态、消息幂等、Outbox 发布确认、重试和死信路由。当前测试套件包含 28 项测试。

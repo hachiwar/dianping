@@ -26,7 +26,10 @@ public class OutboxService {
         CorrelationData confirmation = new CorrelationData(event.messageId());
         try {
             rabbit.convertAndSend("dianping.events", "order.created", event, confirmation);
-            if (confirmation.getFuture().get(2, TimeUnit.SECONDS).isAck()) events.deleteByMessageId(event.messageId());
+            if (confirmation.getFuture().get(2, TimeUnit.SECONDS).isAck()
+                    && confirmation.getReturned() == null) {
+                events.deleteByMessageId(event.messageId());
+            }
             else log.warn("rabbit rejected outbox messageId={}", event.messageId());
         } catch (Exception ex) {
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();

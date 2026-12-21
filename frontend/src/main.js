@@ -10,7 +10,7 @@ import router from './router' // 确保路径正确
 const app = createApp(App)
 app.use(ElementPlus)
 app.use(router) // 注册路由
-// 生产环境与 Nginx 同源；开发环境由 vue.config.js 代理到后端。
+// 生产环境与 Nginx 同源，开发环境由 Vite 代理到后端。
 axios.defaults.baseURL = ''
 app.config.globalProperties.$http = axios
 

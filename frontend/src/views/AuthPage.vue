@@ -389,6 +389,7 @@ export default {
       }
       try {
         // 调用登录接口
+        await this.$http.get('/actuator/health');
         const res = await this.$http.post('/login', {
           username: this.loginForm.username,
           password: this.loginForm.password
@@ -506,6 +507,7 @@ export default {
       }
       try {
         // 调用注册接口
+        await this.$http.get('/actuator/health');
         const res = await this.$http.post('/users', {
           username: this.registerForm.username,
           password: this.registerForm.password,

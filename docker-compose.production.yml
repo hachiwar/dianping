@@ -1,0 +1,34 @@
+services:
+  nginx:
+    ports: !override []
+    volumes:
+      - ./nginx/production.conf:/etc/nginx/conf.d/default.conf:ro
+  backend-1:
+    environment:
+      SESSION_COOKIE_SECURE: "true"
+      CORS_ALLOWED_ORIGINS: https://${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN}
+  backend-2:
+    environment:
+      SESSION_COOKIE_SECURE: "true"
+      CORS_ALLOWED_ORIGINS: https://${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN}
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./nginx/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

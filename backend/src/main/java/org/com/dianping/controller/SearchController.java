@@ -5,7 +5,6 @@ import java.util.List;
 import org.com.dianping.entity.SearchHistory;
 import org.com.dianping.service.SearchHistoryService;
 import org.com.dianping.security.CurrentUser;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,10 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Controller for managing search history operations.
  */
-@CrossOrigin(origins = "http://localhost:8081",
-        allowCredentials = "true",
-        allowedHeaders = "*",
-        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.DELETE})
 @RestController
 @RequestMapping("/api/search")
 public class SearchController {

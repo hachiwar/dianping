@@ -24,6 +24,7 @@ npm run serve
 - `/captcha`
 - `/images`
 - `/packages`
+- `/actuator/health`
 
 开发和生产环境均调用真实后端接口，前端不保留独立的模拟数据层。
 
@@ -55,6 +56,7 @@ npm run build
 ## 接口与状态规则
 
 - Axios 使用同源相对路径并携带 Session Cookie，登录状态由服务端会话维护。
+- 每次提交登录或注册前请求健康检查以初始化 CSRF Cookie，退出后再次登录也会重新获取令牌。开发代理和 Nginx 均将初始化请求转发至后端。
 - `localStorage.userInfo` 只用于页面导航状态；后端以服务端 Session 中的身份作为授权依据。
 - 下单前端只提交 `packageId`、`businessId`、可选邀请码和随机 `idempotencyKey`。
 - 套餐价格、优惠金额、最终金额和优惠券可用性由后端计算，避免客户端篡改交易数据。

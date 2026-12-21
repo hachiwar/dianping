@@ -1,13 +1,18 @@
 # 小众点评平台
 
-小众点评是一个前后端分离的本地生活交易系统，围绕“发现商家—选择套餐—领取优惠—提交订单—获取券码—评价与邀请”构建完整业务闭环。项目采用模块化单体架构，重点实现交易一致性、缓存韧性、可靠消息、多实例会话和可观测性。
+小众点评是一个前后端分离的本地生活团购系统，支持商家检索、套餐选购、优惠券抵扣、订单创建、消费券码生成、评价与邀请。项目采用模块化单体架构，重点实现交易一致性、缓存降级、可靠消息、多实例会话和可观测性。
 
 ## 文档导航
 
 - [后端开发说明](backend/README.md)
 - [前端开发说明](frontend/README.md)
 - [数据库设计规范](backend/database_standard.md)
+- [部署与运维手册](DEPLOYMENT.md)
 - [变更日志](CHANGELOG.md)
+
+## 公网启动
+
+完成 `.env` 配置后，运行 `powershell -File scripts/start-public-demo.ps1` 可启动公网 HTTPS 入口。脚本输出地址，并保存到 `evidence/public-url.txt`。完整的域名发布、数据库迁移、备份恢复与故障演练步骤见 [部署与运维手册](DEPLOYMENT.md)。
 
 ## 核心功能
 
@@ -70,7 +75,9 @@ docker compose up --build -d
 
 - Web 页面：<http://localhost:8080>
 - 健康检查：<http://localhost:8080/actuator/health>
-- RabbitMQ 管理页面：<http://localhost:15672>
+- RabbitMQ 管理页面仅绑定本机 15672 端口，可通过 SSH 隧道访问。
+
+Compose 为 MySQL、Redis 和 RabbitMQ 配置了持久化卷与健康检查。应用配置为双实例，RabbitMQ 管理端口只绑定回环地址。首次启动前请将 .env.example 复制为 .env，并为数据库、Redis、RabbitMQ 和运维接口分别设置独立随机密钥。
 
 首次启动会写入 3 家演示商家和 4 个团购套餐。进入 Web 页面后即可注册账号，并依次体验新人优惠、商家检索、套餐下单、异步券码、订单通知、评论和邀请奖励。
 
@@ -113,8 +120,8 @@ npm run serve
 
 ### 可靠消息
 
-- 订单事务内写入 Outbox，提交后使用发布确认向 RabbitMQ 投递事件。
-- 消费端使用消息唯一键保证幂等，异常消息经过 3 次有限重试后进入死信队列。
+- 订单事务内写入 Outbox，提交后向 RabbitMQ 投递事件，收到 Broker ACK 且消息未被退回后删除 Outbox。
+- 消费端使用消息唯一键保证幂等，单次投递最多执行 3 次，仍失败则进入死信队列。
 - 消费事务统一生成券码、处理邀请奖励并写入订单通知，成功提交后手动 ACK。
 
 ### 多实例与可观测性
@@ -163,7 +170,9 @@ npm run build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\smoke-load.ps1 -Requests 100 -Concurrency 10
 ```
 
-测试覆盖金额边界、优惠券原子核销、库存为 1 时的并发扣减、Redis 锁所有权、Session 身份校验、注册后登录态、消息重复消费、Outbox 发布确认、有限重试和死信路由。
+测试覆盖金额边界、优惠券原子核销、库存为 1 时的并发扣减、Redis 锁所有权、Session 身份校验、运维令牌校验、注册后登录态、消息重复消费、Outbox 发布确认、有限重试和死信路由。
+
+部署、备份恢复、GitHub Actions 远程部署和受控故障演练步骤见 [部署与运维手册](DEPLOYMENT.md)。故障演练脚本会保存结果到 evidence/drills/，运行前确认当前 Compose 环境允许短暂停止一个后端实例。
 
 ## 项目结构
 

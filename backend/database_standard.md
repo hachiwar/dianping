@@ -4,8 +4,9 @@
 
 ## Schema 管理
 
-- 本地单实例开发默认使用 `JPA_DDL_AUTO=update`。
-- Docker Compose 中 `backend-1` 使用 `update` 创建或更新表结构，`backend-2` 使用 `validate` 校验结构后启动。
+- Flyway 执行 `src/main/resources/db/migration` 下的版本化 SQL，V1 初始化 12 张业务表。
+- 本地与 Docker Compose 均使用 Hibernate `validate` 校验实体和表结构，后续结构变更通过新增迁移完成。
+- Docker Compose 中 `backend-2` 等待 `backend-1` 健康后启动，迁移并发由 Flyway 数据库锁协调。
 - 两个实例连接同一个 MySQL 数据库，不分别维护 Schema。
 - 演示数据由 `DemoDataInitializer` 写入；仅在 `DEMO_DATA_ENABLED=true` 且商家表为空时执行。
 
@@ -66,4 +67,4 @@
 
 ## 图片路径
 
-商家和套餐图片保存在 `backend/src/main/resources/static/images/`。数据库保存以 `/images/` 开头的相对 URL，Nginx 和 Vite 开发服务器均将该路径转发到后端。
+商家图片保存在 `backend/src/main/resources/static/images/`，套餐图片保存在 `backend/src/main/resources/static/packages/`。数据库保存以 `/images/` 或 `/packages/` 开头的相对 URL，Nginx 和 Vite 开发服务器均将这些路径转发到后端。
