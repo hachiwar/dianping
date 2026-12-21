@@ -1,6 +1,6 @@
 # 数据库设计规范
 
-项目使用 MySQL 8.4 保存用户、商家、套餐、优惠券、订单、评论、邀请和消息可靠性数据。实体由 Spring Data JPA 管理，金额字段统一使用 `DECIMAL(19,2)` 对应 Java `BigDecimal`。
+项目使用 MySQL 8.4 保存用户、商家、套餐、优惠券、订单、评论、邀请和消息可靠性数据。实体由 Spring Data JPA 管理，交易金额字段使用 `DECIMAL(19,2)` 对应 Java `BigDecimal`，邀请记录的 `price` 列沿用 `DECIMAL(38,2)`。
 
 ## Schema 管理
 
@@ -37,7 +37,7 @@
 | `user` | `invitation_code` | 保证邀请码唯一 |
 | `orders` | `business_no` | 保证业务订单号唯一 |
 | `orders` | `voucher_code` | 保证 16 位券码唯一；生成前允许为空 |
-| `orders` | `user_id, idempotency_key` | 防止同一用户重复下单 |
+| `orders` | `user_id, idempotency_key` | 防止同一用户以相同幂等键重复建单 |
 | `coupon` | `user_id, source` | 防止重复领取同来源新人券 |
 | `invitation_record` | `user_id, invitee_id` | 防止同一有效邀请重复记账 |
 | `order_notification` | `order_id` | 每笔订单只生成一条完成通知 |
@@ -49,7 +49,7 @@
 - 套餐原价、售价、优惠门槛、优惠值、最高抵扣、订单原价和最终价均使用两位小数。
 - 金额计算统一采用 `RoundingMode.HALF_UP`。
 - 订单价格只从套餐表和优惠券表读取，不能直接采用客户端提交的价格。
-- 最终价不能小于 `0.00`。
+- 候选券计算实际优惠后选择抵扣最大的一张，抵扣金额上限为套餐原价，最终价最低为 `0.00`。
 
 ## 库存与优惠券规则
 
@@ -63,7 +63,16 @@
 - 订单事务包含库存扣减、最优优惠券核销、订单写入和 Outbox 事件写入。
 - `idempotency_key` 最长为 64 个字符，并与用户 ID 组成联合唯一键。
 - `business_no` 在下单事务内生成，`voucher_code` 由消息消费者异步生成。
-- 消息消费者先检查 `processed_message`，再处理券码、邀请奖励和订单通知，成功后写入消息标记。
+- 消息消费者先检查 `processed_message`，券码、邀请奖励、订单通知和消息标记在同一事务提交，成功后手动 ACK。
+- Outbox 收到发布确认且消息未被退回后删除，失败事件由定时任务补投。
+- 下单事务提交后删除 `package:detail:{id}`，交易金额与库存条件校验读取数据库。
+
+## 邀请奖励规则
+
+- 下单绑定邀请人，订单优惠后金额超过 10 元才记为有效邀请。
+- `invitation_record` 保存邀请人与被邀请人、订单金额和记录时间，由 `user_id, invitee_id` 联合唯一约束防止同一关系重复记账。
+- 每累计 2 名有效被邀请人发放一张 20 元立减券，有效期 7 天。
+- `invitation_reward` 保存邀请人、被邀请人、`coupon_id` 和累计人数。并发邀请涉及的奖励里程碑需要专项检查。
 
 ## 图片路径
 
